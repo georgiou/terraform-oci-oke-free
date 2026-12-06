@@ -99,7 +99,7 @@ Then report what was verified and what wasn't (nothing here runs against a real 
    cannot transfer the exact artifact must not offer apply. A summary checksum
    is not an approval. Tracking plans pin the downloaded library's SHA, reused by apply.
 6. **Never auto-apply** destroys, or changes to clusters, node pools, IAM or quotas.
-7. **Tofu stops at the cluster boundary.** No kubernetes or helm providers.
+7. **OCI roots stop at the cluster boundary.** Only the optional, separate `argocd` root uses Helm. It owns the controller release, never Git credentials, Applications or workloads.
 8. **No third-party OCI modules** (evaluated: they can't express the free-only
    network mode, the guards or this NSG design).
 9. **Bootstrap never runs in CI.**

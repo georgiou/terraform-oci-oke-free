@@ -60,6 +60,7 @@ fail() { err "$*"; exit 1; }
 case "$mode" in
   plan|apply|drift)
     [[ "$STACK" =~ ^[a-zA-Z0-9_-]+$ && "$STACK" != bootstrap ]] || fail "invalid CI stack (bootstrap is local-only)"
+    [ "$STACK" != argocd ] || fail "argocd is local-only; use make plan-argocd and make apply-argocd"
     [ -z "${EXPECT_CHANGES_SHA256:-}" ] || fail "change-list hashes do not authorize re-plans; pass the exact saved plan"
     [[ "$CI_DIR" = /* ]] || CI_DIR="$ROOT/$CI_DIR"
     WORK=$(mktemp -d "$CI_DIR/.work.XXXXXX")

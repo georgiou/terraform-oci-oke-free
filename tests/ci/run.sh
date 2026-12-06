@@ -131,7 +131,9 @@ if out=$(FAIL_STAGE=apply PATH="$W/bin:$PATH" "$CI_SH" apply 2>&1); then die "ap
 [ -z "$(find .ci -name '.work.*' -print)" ] || die "apply left a private workspace"
 if out=$(STACK=bootstrap "$CI_SH" plan 2>&1); then die "CI accepted bootstrap"; fi
 grep -q 'bootstrap is local-only' <<<"$out" || die "bootstrap rejection not reported"
-pass "failure paths are redacted and cleaned; bootstrap is local-only"
+if out=$(STACK=argocd "$CI_SH" plan 2>&1); then die "CI accepted argocd"; fi
+grep -q 'argocd is local-only' <<<"$out" || die "argocd rejection not reported"
+pass "failure paths are redacted and cleaned; bootstrap and argocd are local-only"
 
 for change in '["create"]' '["delete","create"]'; do
   if out=$(MOCK_CLUSTER_CHANGE="$change" PATH="$W/bin:$PATH" "$CI_SH" plan 2>&1); then die "CI published a cluster creation or replacement"; fi

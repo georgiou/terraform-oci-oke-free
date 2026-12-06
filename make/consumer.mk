@@ -3,7 +3,7 @@
 # part of the library, they update with module_ref like the modules do.
 TOFU      ?= tofu
 VARFILE   := $(CURDIR)/config/settings.tfvars
-ROOTS     := bootstrap cluster
+ROOTS     := bootstrap cluster $(if $(wildcard stacks/argocd/main.tf),argocd)
 SCRIPTS   := $(LIB)/scripts/consumer
 PLATFORMS := -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64 -platform=darwin_amd64
 TOFU_ARGS ?=

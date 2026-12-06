@@ -45,6 +45,10 @@ The scaffold is an ordinary repo you own and commit. Its README covers
 everything from `make configure` to CI and updates. You can add your own
 resources next to the module calls.
 
+## Optional Argo CD
+
+Add `--argocd` to `scripts/new-consumer.sh` to include `stacks/argocd`. After OKE is ready, that local-only root calls [modules/argocd](modules/argocd/) using your library ref. It has its own Helm provider, kube context and encrypted state key. Review `make plan-argocd` before `make apply-argocd`. The default scaffold, OCI roots and deployment workflows do not install Argo or require Kubernetes access. Keep Git credentials and Applications in the consumer, not the module.
+
 ## Release channels
 
 | `module_ref` in your settings | Updates | Reproducibility |

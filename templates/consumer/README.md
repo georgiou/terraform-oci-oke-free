@@ -68,6 +68,10 @@ when updating provider locks or before enabling CI. Use the committed locks
 and don't run local and CI applies concurrently until locking has been verified
 for your OCI backend.
 
+## Optional Argo CD (`--argocd` scaffold)
+
+Only use `stacks/argocd` after the cluster exists. In your local authenticated state session, set `TF_VAR_kube_context` to the verified direct context (and `TF_VAR_kubeconfig_path` if not `~/.kube/config`). Run `make plan-argocd`, review the saved plan, then separately `make apply-argocd`. Commit the root's generated provider lockfile. Do not use CI or `helm install` to manage that release. Git credentials and Applications are separate from the Helm release and never belong in state.
+
 ## Workload cost guards
 
 Optional, separate from OpenTofu apply. Enable `cluster.workload_cost_guards` as in `config/settings.tfvars.example`. Give each application namespace a PVC count and decimal GB allocation; the sum must fit `reserved_block_storage_gbs`. Only explicitly allowlisted LB classes can use type `LoadBalancer`. Existing objects, detached disks and traffic are not retroactively capped. Check existing OCI usage, create the budgeted namespaces, and restrict RBAC on quotas and admission policies.

@@ -1,24 +1,26 @@
 #!/usr/bin/env bash
 # Scaffold a consumer repo (your cluster's config) from templates/consumer.
 #
-#   scripts/new-consumer.sh <dir> [--upstream owner/repo] [--ref vX.Y.Z|main] [--local]
+#   scripts/new-consumer.sh <dir> [--upstream owner/repo] [--ref vX.Y.Z|main] [--local] [--argocd]
 #
 #   --upstream  library repo on GitHub (default: this checkout's origin)
 #   --ref       release tag (default: newest tag here) or a branch to track
 #   --local     point modules_source at this checkout (library development)
+#   --argocd    include the separate, local-only Argo CD root
 set -euo pipefail
 LIB="$(cd "$(dirname "$0")/.." && pwd)"
-dir="" upstream="" ref="" local=0
+dir="" upstream="" ref="" local=0 argocd=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --upstream) upstream="$2"; shift 2;;
     --ref) ref="$2"; shift 2;;
     --local) local=1; shift;;
-    -h|--help) sed -n '2,9p' "$0"; exit 0;;
+    --argocd) argocd=1; shift;;
+    -h|--help) sed -n '2,10p' "$0"; exit 0;;
     *) dir="$1"; shift;;
   esac
 done
-[ -n "$dir" ] || { echo "usage: $0 <dir> [--upstream owner/repo] [--ref vX.Y.Z|main] [--local]"; exit 1; }
+[ -n "$dir" ] || { echo "usage: $0 <dir> [--upstream owner/repo] [--ref vX.Y.Z|main] [--local] [--argocd]"; exit 1; }
 [ ! -e "$dir" ] || [ -z "$(ls -A "$dir")" ] || { echo "error: $dir exists and is not empty"; exit 1; }
 
 if [ -z "$upstream" ]; then
@@ -33,6 +35,7 @@ fi
 
 mkdir -p "$dir"
 cp -a "$LIB/templates/consumer/." "$dir/"
+if [ "$argocd" -eq 0 ]; then rm -r -- "$dir/stacks/argocd"; fi
 owner="${upstream%%/*}" repo="${upstream##*/}"
 # Workflows can't take a variable ref; they're pinned here (Renovate bumps them).
 grep -rl -e 'UPSTREAM_OWNER' -e 'UPSTREAM_REF' "$dir" | while IFS= read -r f; do

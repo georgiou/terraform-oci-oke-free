@@ -7,6 +7,7 @@ tracking channel), so every entry has **Manual steps**, even if that's "None".
 ## [Unreleased]
 
 ### Added
+- `modules/argocd` installs the pinned small-cluster Argo CD baseline. `new-consumer.sh --argocd` includes the optional local-only root; standard OCI stacks and default scaffolds are unchanged.
 - Opt-in `cluster.workload_cost_guards`, post-cluster render/install/check targets, and a verification-gated `workloads-apply`. No Kubernetes provider or automatic policy deployment.
 - Local `make bootstrap-plan` and `make bootstrap-apply` guide configuration,
   bucket seeding, saved-plan review, and dedicated state credentials.
@@ -35,6 +36,7 @@ tracking channel), so every entry has **Manual steps**, even if that's "None".
   the bootstrap wizard.
 
 ### Manual steps (breaking consumer boilerplate update)
+- Argo CD: none unless opting in. Existing consumers can copy only `templates/consumer/stacks/argocd/` (preserve symlinks) after selecting a library ref that contains the module. Use `make plan-argocd` and review before applying; do not re-scaffold an existing checkout.
 - Workload guards: none unless opting in. After updating the library, configure the settings and follow the consumer README. If adopting `oke-app-storage`, `oke-no-cloud-loadbalancers` and `oke-budgeted-pvc-namespaces`, review the rendered diff and apply in place; do not delete the old objects or let GitOps prune them in between.
 - Existing consumers: copy the updated `Makefile`, `shared/locals.tf`, and GitHub
   caller workflows from the template (substitute owner/repo/ref in the workflows).

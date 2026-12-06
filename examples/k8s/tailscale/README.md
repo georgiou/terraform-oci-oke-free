@@ -1,6 +1,6 @@
 # Tailscale on the OKE cluster
 
-Installed by ArgoCD, not OpenTofu: tofu stops at the cluster boundary.
+The Tailscale operator is installed by Argo CD, not OpenTofu. The optional Argo CD stack manages only Argo CD itself.
 
 | File | What |
 |---|---|
