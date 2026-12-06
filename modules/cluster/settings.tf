@@ -34,6 +34,8 @@ locals {
     node_memory_gbs            = 6
     node_boot_volume_gbs       = 50
     reserved_block_storage_gbs = 100
+    # Opt-in post-cluster admission controls. Null renders nothing; never installed by tofu.
+    workload_cost_guards = null
     # Pin a node image OCID; null = newest aarch64 OKE image for the version.
     node_image_id  = null
     ssh_public_key = null

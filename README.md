@@ -107,6 +107,12 @@ Bootstrap keys: `budget_alert_emails` (required), `budget_amount`,
 
 Top-level (both roots): `free_tier_limits`, `availability_domain_index`, `project`, `freeform_tags`.
 
+### Optional workload cost guards
+
+`modules/cluster` renders Kubernetes admission policies and per-namespace quotas from `cluster.workload_cost_guards` (null by default). It never connects to Kubernetes. Configure `allowed_lb_classes` (empty denies all LoadBalancer Services) and `storage = { default = { gb = 100, claims = 1 } }`. Only allow a class whose controller you trust not to provision billable infrastructure. Storage allocations use decimal GB and must sum to at most `reserved_block_storage_gbs`. Unlisted namespaces cannot create or resize claims; existing disks and traffic are outside this control.
+
+After cluster creation use `make cost-guards-render`, review the diff, then `make cost-guards-install` with an explicit `KUBE_CONTEXT`. `make workloads-apply WORKLOAD_FILE=…` gates the workload on a live diff and admission probes. See the [consumer guide](templates/consumer/README.md#workload-cost-guards). OCI quotas and budgets remain in bootstrap; cluster-admin credentials are not needed for OpenTofu or CI.
+
 ## Free-tier budget (as of Nov 2026)
 
 On **15 June 2026, Oracle halved the Always Free Ampere A1 allowance from 4 OCPU / 24 GB

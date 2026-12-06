@@ -22,6 +22,7 @@ test:
 test-ci:
 	@tests/ci/run.sh
 	@python3 tests/ci/onboarding.py
+	@python3 tests/ci/workload-guards.py
 	@bash tests/ci/library-ref.sh
 
 # Scaffold a consumer against the local modules and validate both roots with

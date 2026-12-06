@@ -104,6 +104,47 @@ run "nodes_pinned_to_quota_ad" {
   }
 }
 
+run "guards_opt_out" {
+  command = plan
+  variables { settings = { enable_tailscale = true } }
+  assert {
+    condition     = output.workload_cost_guards == null
+    error_message = "Existing consumers must not acquire admission policies by default."
+  }
+}
+
+run "budgeted_workloads" {
+  command = plan
+  variables {
+    settings = {
+      enable_tailscale = true
+      workload_cost_guards = {
+        allowed_lb_classes = ["tailscale"]
+        storage            = { apps = { gb = 60, claims = 1 }, default = { gb = 40, claims = 2 } }
+      }
+    }
+  }
+  assert {
+    condition = length(output.workload_cost_guards.items) == 6 && alltrue([
+      for q in output.workload_cost_guards.items :
+      q.spec.hard["requests.storage"] == "${var.settings.workload_cost_guards.storage[q.metadata.namespace].gb}G" && q.spec.hard.persistentvolumeclaims == tostring(var.settings.workload_cost_guards.storage[q.metadata.namespace].claims) if q.kind == "ResourceQuota"
+    ])
+    error_message = "Expected two correctly scoped quotas and both policy/binding pairs."
+  }
+}
+
+run "overallocated_namespace_budgets" {
+  command = plan
+  variables {
+    settings = {
+      enable_tailscale           = true
+      reserved_block_storage_gbs = 80
+      workload_cost_guards       = { allowed_lb_classes = [], storage = { a = { gb = 60, claims = 1 }, b = { gb = 21, claims = 1 } } }
+    }
+  }
+  expect_failures = [var.settings]
+}
+
 run "missing_compartment_explains_bootstrap" {
   command = plan
 

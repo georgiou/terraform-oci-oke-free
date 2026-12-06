@@ -7,6 +7,7 @@ tracking channel), so every entry has **Manual steps**, even if that's "None".
 ## [Unreleased]
 
 ### Added
+- Opt-in `cluster.workload_cost_guards`, post-cluster render/install/check targets, and a verification-gated `workloads-apply`. No Kubernetes provider or automatic policy deployment.
 - Local `make bootstrap-plan` and `make bootstrap-apply` guide configuration,
   bucket seeding, saved-plan review, and dedicated state credentials.
   `make state-credentials` resumes the handoff; `make session` loads saved credentials.
@@ -34,6 +35,7 @@ tracking channel), so every entry has **Manual steps**, even if that's "None".
   the bootstrap wizard.
 
 ### Manual steps (breaking consumer boilerplate update)
+- Workload guards: none unless opting in. After updating the library, configure the settings and follow the consumer README. If adopting `oke-app-storage`, `oke-no-cloud-loadbalancers` and `oke-budgeted-pvc-namespaces`, review the rendered diff and apply in place; do not delete the old objects or let GitOps prune them in between.
 - Existing consumers: copy the updated `Makefile`, `shared/locals.tf`, and GitHub
   caller workflows from the template (substitute owner/repo/ref in the workflows).
   Update to the new library ref, then run `make lib-update` before using the new

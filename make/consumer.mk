@@ -31,6 +31,7 @@ help:
 	@echo "  make session            open a local shell with state credentials loaded"
 	@echo "  make up                 plan the cluster; apply only after review"
 	@echo "  make kubeconfig     write ~/.kube/config"
+	@echo "  make cost-guards-render | cost-guards-install | cost-guards-check  (post-cluster; specify KUBE_CONTEXT for live operations)"
 	@echo "  make github-setup   load CI secrets/variables into a GitHub repo"
 	@echo "Per root: init-<r> plan-<r> apply-<r> destroy-<r>   (roots: $(ROOTS))"
 	@echo "CI (any system, env-driven): ci-check ci-plan ci-apply ci-apply-if-safe ci-drift"
@@ -85,6 +86,22 @@ up: plan-cluster
 
 kubeconfig: init-cluster
 	@$(SCRIPTS)/kubeconfig.sh
+
+# Opt-in workload policy deployment stays outside both OpenTofu roots and CI.
+.PHONY: cost-guards-render cost-guards-install cost-guards-check
+ifneq ($(filter cost-guards-install,$(MAKECMDGOALS)),)
+ifneq ($(words $(MAKECMDGOALS)),1)
+$(error Run cost-guards-install separately, after reviewing the rendered manifests)
+endif
+endif
+cost-guards-render cost-guards-install cost-guards-check:
+	@python3 $(SCRIPTS)/workload-guards.py $(patsubst cost-guards-%,%,$@)
+
+# Optional path for reviewed workload manifests. Explicit context in BOTH steps.
+.PHONY: workloads-apply
+workloads-apply: cost-guards-check
+	@test -n "$${WORKLOAD_FILE:-}" && test -f "$$WORKLOAD_FILE" || { echo 'Set WORKLOAD_FILE to a reviewed manifest file.' >&2; exit 1; }
+	kubectl --context "$$KUBE_CONTEXT" apply -f "$$WORKLOAD_FILE"
 
 # Inspect a plan GitHub CI produced (OpenTofu-encrypted artifact; needs the passphrase).
 review-plan:

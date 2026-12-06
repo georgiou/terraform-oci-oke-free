@@ -35,6 +35,12 @@ cluster = {
   enable_tailscale  = true
   api_allowed_cidrs = [] # add your public IPv4 /32 until the Tailscale proxy works
 
+  # Optional post-cluster admission controls (install separately). Decimal GB.
+  # workload_cost_guards = {
+  #   allowed_lb_classes = ["tailscale"]
+  #   storage            = { default = { gb = 100, claims = 1 } }
+  # }
+
   # Free-only tenancy: false. After a Pay As You Go upgrade you may set true.
   # private_workers = false
 

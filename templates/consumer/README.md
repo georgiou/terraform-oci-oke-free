@@ -68,6 +68,22 @@ when updating provider locks or before enabling CI. Use the committed locks
 and don't run local and CI applies concurrently until locking has been verified
 for your OCI backend.
 
+## Workload cost guards
+
+Optional, separate from OpenTofu apply. Enable `cluster.workload_cost_guards` as in `config/settings.tfvars.example`. Give each application namespace a PVC count and decimal GB allocation; the sum must fit `reserved_block_storage_gbs`. Only explicitly allowlisted LB classes can use type `LoadBalancer`. Existing objects, detached disks and traffic are not retroactively capped. Check existing OCI usage, create the budgeted namespaces, and restrict RBAC on quotas and admission policies.
+
+With Kubernetes 1.30+, compatible kubectl and cluster-admin access, inside `make session`:
+
+```bash
+make cost-guards-render
+export KUBE_CONTEXT='<verified OKE context>'
+kubectl --context "$KUBE_CONTEXT" diff -f .ci/workload-guards.json  # 1 = changes to review
+make cost-guards-install    # separate decision, verifies after applying
+make cost-guards-check      # diff and server-side dry-run probes, no persisted writes
+```
+
+`make workloads-apply WORKLOAD_FILE=app.yaml` gates a reviewed manifest on the same live check. For Helm/GitOps, gate the deployment job on `cost-guards-check` against the same context. If admission propagation delays verification, retry the check, not cluster creation. Keep previous settings to roll back by rendering, reviewing and reinstalling them. Null means opt out, not delete. Objects are never automatically pruned: clean up retired quotas only after confirming the namespace can no longer create PVCs.
+
 ## CI setup
 
 1. **Identities.** Bootstrap created two groups (`… output ci_groups`):
