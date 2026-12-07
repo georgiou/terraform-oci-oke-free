@@ -10,7 +10,7 @@ import tempfile
 LIB = pathlib.Path(__file__).resolve().parents[2]
 with tempfile.TemporaryDirectory() as directory:
     root = pathlib.Path(directory)
-    for subdir in ("config", "stacks/bootstrap", "stacks/cluster", "bin"):
+    for subdir in ("config", "stacks/bootstrap", "stacks/cluster", "stacks/argocd", "bin"):
         (root / subdir).mkdir(parents=True)
     for stack in ("bootstrap", "cluster"):
         for shared in ("encryption", "locals", "providers", "variables", "versions"):
@@ -72,6 +72,15 @@ if name == 'oci':
         assert '--with-auth-context' in args
         log('kubeconfig')
     else: sys.exit('unexpected OCI command: ' + cmd)
+elif name == 'kubectl':
+    assert args == ['--kubeconfig', str(pathlib.Path.home()/'kube config'), 'config', 'view', '-o', 'json']
+    contexts, users = [], []
+    ids = ['ocid1.cluster.other'] + ['ocid1.cluster.fixture'] * {'missing-context': 0, 'duplicate-context': 2}.get(case, 1)
+    for n, cluster in enumerate(ids):
+        user = f'user-{n}'
+        users.append({'name':user, 'user':{'exec':{'command':'oci', 'args':['ce','cluster','generate-token','--cluster-id',cluster,'--profile','test']}}})
+        contexts.append({'name':f'context {n}', 'context':{'user':user, 'cluster':f'cluster-{n}'}})
+    jsonout({'users':users, 'contexts':contexts, 'current-context':'context 0'})
 elif name == 'gh':
     dest = pathlib.Path(args[args.index('-D') + 1]); dest.mkdir(parents=True)
     (dest / 'module_ref').write_text(''); (dest / 'tfplan').write_text(f'CI plan {args[2]}')
@@ -85,6 +94,11 @@ else:
         if case == 'bad-init': sys.exit(1)
         (stack / '.initialized').touch()
     elif cmd == 'plan':
+        if stack.name == 'argocd':
+            if case == 'explicit-context':
+                assert os.environ['TF_VAR_kube_context'] == 'manual' and '-var' not in args
+            else:
+                assert 'kube_context=context 1' in args and f'kubeconfig_path={pathlib.Path.home()}/kube config' in args
         plan = pathlib.Path(next(x[5:] for x in args if x.startswith('-out=')))
         plan.write_text('new plan'); log('plan')
         if case == 'bad-plan': sys.exit(1)
@@ -104,7 +118,7 @@ else:
     else: sys.exit('unexpected tofu command: ' + cmd)
 ''')
     fake.chmod(0o755)
-    for name in ("oci", "tofu", "gh"):
+    for name in ("oci", "tofu", "gh", "kubectl"):
         (root / "bin" / name).symlink_to(fake)
     (root / "bin/sleep").write_text("#!/bin/sh\nexit 0\n")
     (root / "bin/sleep").chmod(0o755)
@@ -115,12 +129,16 @@ else:
                OCI_CLI_CONFIG_FILE=str(root / "oci.conf"), TF_VAR_state_passphrase="fixture-passphrase-long",
                AWS_ACCESS_KEY_ID="fixture", AWS_SECRET_ACCESS_KEY="fixture",
                OCI_PROFILE="root-profile", ALERT_EMAIL="alert@example.test", API_ALLOWED_CIDR="192.0.2.1/32")
-    for var in ("OCI_CLI_AUTH", "MAKEFLAGS", "MFLAGS", "CONSUMER_MAKE"):
+    for var in ("OCI_CLI_AUTH", "MAKEFLAGS", "MFLAGS", "CONSUMER_MAKE", "TF_VAR_kube_context", "TF_VAR_kubeconfig_path"):
         env.pop(var, None)
 
     def run(*args, case="", answers=None, success=True):
         (root / "calls").write_text("")
         child_env = dict(env, TEST_CASE=case, OKE_SHELL=str(shell_stub))
+        if case.endswith("-context"):
+            child_env.update(HOME=str(root), TF_VAR_kubeconfig_path="~/kube config")
+        if case == "explicit-context":
+            child_env['TF_VAR_kube_context'] = 'manual'
         if case == "no-key":
             del child_env["AWS_ACCESS_KEY_ID"], child_env["AWS_SECRET_ACCESS_KEY"]
         if case == "short-passphrase":
@@ -168,6 +186,14 @@ else:
     (bootstrap / ".initialized").unlink()
     assert run("make", "session", answers="\n") == ["session"]
     assert run("make", "kubeconfig") == ["kubeconfig"]
+    argo_plan = root / 'stacks/argocd/tfplan'
+    assert run('make', 'plan-argocd', case='unique-context') == ['plan']
+    for case in ('missing-context', 'duplicate-context'):
+        argo_plan.write_text('stale')
+        assert run('make', 'plan-argocd', case=case, success=False) == [] and not argo_plan.exists()
+    (root / 'stacks/cluster/.initialized').unlink()
+    assert run('make', 'plan-argocd', case='explicit-context') == ['plan']
+    assert run('make', 'apply-argocd') == ['apply']
     assert run("make", "state-credentials", answers="y\ny\n", case="extra-group", success=False) == []
     assert run("make", "state-credentials", answers="y\ny\n", case="bad-key", success=False) == ["key", "revoke-new"]
     assert run("make", "seed", case="forbidden", success=False) == []

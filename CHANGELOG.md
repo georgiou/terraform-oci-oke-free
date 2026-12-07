@@ -21,6 +21,7 @@ tracking channel), so every entry has **Manual steps**, even if that's "None".
   and fresh GitHub consumers keep state credentials out of repository-level secrets.
 
 ### Fixed
+- `make plan-argocd` resolves the OKE context from existing cluster state and kubeconfig without relying on the active context. The explicit environment override still works. Manual steps: none.
 - Use OCI's current S3-compatible endpoint, explicit session auth and region, and
   fail closed on bucket collisions, unverified absence, and unsafe existing state.
 - Remove Enhanced-only node cycling from Basic OKE without changing resource addresses.

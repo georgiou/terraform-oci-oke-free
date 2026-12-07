@@ -70,7 +70,7 @@ for your OCI backend.
 
 ## Optional Argo CD (`--argocd` scaffold)
 
-Only use `stacks/argocd` after the cluster exists. In your local authenticated state session, set `TF_VAR_kube_context` to the verified direct context (and `TF_VAR_kubeconfig_path` if not `~/.kube/config`). Run `make plan-argocd`, review the saved plan, then separately `make apply-argocd`. Commit the root's generated provider lockfile. Do not use CI or `helm install` to manage that release. Git credentials and Applications are separate from the Helm release and never belong in state.
+Only use `stacks/argocd` after the cluster exists. In your local authenticated state session, run `make plan-argocd`. It reads `cluster_id` from the initialized cluster state and finds the kubeconfig context whose OCI token command uses that ID, ignoring `current-context`. It reads `~/.kube/config` unless you set `TF_VAR_kubeconfig_path`. If the context is missing, run `make kubeconfig`; if multiple contexts match or you use custom authentication, set `TF_VAR_kube_context` to your verified direct context. Review the saved plan, then separately run `make apply-argocd`. Commit the root's generated provider lockfile. Do not use CI or `helm install` to manage that release. Git credentials and Applications are separate from the Helm release and never belong in state.
 
 ## Workload cost guards
 

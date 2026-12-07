@@ -70,7 +70,14 @@ plan-%:
 	@rm -f "stacks/$*/tfplan" "stacks/$*/pending.tfplan"
 	+$(MAKE) init-$*
 	@set -e; pending="$(CURDIR)/stacks/$*/pending.tfplan"; trap 'rm -f "$$pending"' EXIT; \
-	 $(TOFU) -chdir=stacks/$* plan -var-file="$(VARFILE)" $(TOFU_ARGS) -out="$$pending"; \
+	 target=(); if [ "$*" = argocd ] && [ -z "$${TF_VAR_kube_context:-}" ]; then \
+	   config="$${TF_VAR_kubeconfig_path:-$$HOME/.kube/config}"; \
+	   case "$$config" in '~/'*) config="$$HOME/$${config:2}";; /*) ;; *) config="$(CURDIR)/$$config";; esac; \
+	   context="$$( $(SCRIPTS)/kubeconfig.sh --resolve-context "$$config" )"; \
+	   printf 'Argo CD context: %s\n' "$$context"; \
+	   target=(-var "kubeconfig_path=$$config" -var "kube_context=$$context"); \
+	 fi; \
+	 $(TOFU) -chdir=stacks/$* plan -var-file="$(VARFILE)" "$${target[@]}" $(TOFU_ARGS) -out="$$pending"; \
 	 if [ "$*" = cluster ]; then $(SCRIPTS)/check-cluster-access.sh "$$pending"; fi; \
 	 mv -f "$$pending" "stacks/$*/tfplan"
 
