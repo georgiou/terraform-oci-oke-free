@@ -102,6 +102,10 @@ else:
         plan = pathlib.Path(next(x[5:] for x in args if x.startswith('-out=')))
         plan.write_text('new plan'); log('plan')
         if case == 'bad-plan': sys.exit(1)
+    elif cmd == 'show' and '-json' in args and stack.name == 'argocd':
+        assert args[-1] == 'tfplan' and (stack / 'tfplan').is_file()
+        jsonout({'variables': {} if case == 'missing-target' else {
+            'kube_context': {'value':'reviewed context'}, 'kubeconfig_path': {'value':'/reviewed/kube config'}}})
     elif cmd == 'show' and '-json' in args:
         config = {} if case == 'no-access' else {'api_allowed_cidrs':['192.0.2.1/32']}
         jsonout({'variables':{'cluster':{'value':config}}, 'resource_changes':[{'type':'oci_containerengine_cluster','change':{'actions':['create']}}]})
@@ -110,6 +114,9 @@ else:
     elif cmd == 'apply':
         p = pathlib.Path(args[0].split('=', 1)[1]) / args[-1]
         assert p.read_text() == 'new plan'; log('apply')
+        if stack.name == 'argocd' and (stack / 'post-apply').exists():
+            assert 'TF_VAR_kube_context' not in os.environ and 'TF_VAR_kubeconfig_path' not in os.environ
+        if case == 'bad-apply': sys.exit(1)
     elif cmd == 'output':
         assert (stack / '.initialized').is_file(), 'state read without initialization'
         if os.environ.get('AWS_ACCESS_KEY_ID') == 'new-access' and case == 'bad-key': sys.exit(1)
@@ -193,7 +200,27 @@ else:
         assert run('make', 'plan-argocd', case=case, success=False) == [] and not argo_plan.exists()
     (root / 'stacks/cluster/.initialized').unlink()
     assert run('make', 'plan-argocd', case='explicit-context') == ['plan']
-    assert run('make', 'apply-argocd') == ['apply']
+    assert run('make', 'apply-argocd') == ['apply']  # no hook: original saved-plan path
+
+    hook = root / 'stacks/argocd/post-apply'
+    hook.write_text('''#!/usr/bin/env bash
+set -eu
+[[ ! -e stacks/argocd/tfplan && $TF_VAR_kube_context == 'reviewed context' && $TF_VAR_kubeconfig_path == '/reviewed/kube config' ]]
+[[ -z ${TF_VAR_state_passphrase:-} && -z ${AWS_SECRET_ACCESS_KEY:-} ]]
+echo hook >> calls
+[[ ${TEST_CASE:-} != bad-hook ]]
+''')
+    hook.chmod(0o755)
+    assert run('make', 'apply-argocd', success=False) == []
+    assert run('make', 'plan-argocd', case='explicit-context') == ['plan']
+    assert run('make', '-n', 'apply-argocd') == [] and argo_plan.is_file()
+    assert run('make', 'apply-argocd', 'CI=true', success=False) == [] and argo_plan.is_file()
+    assert run('make', 'apply-argocd', case='missing-target', success=False) == [] and argo_plan.is_file()
+    assert run('make', 'apply-argocd', case='bad-apply', success=False) == ['apply'] and argo_plan.is_file()
+    assert run('make', 'apply-argocd', case='bad-hook', success=False) == ['apply', 'hook'] and not argo_plan.exists()
+    assert run('make', 'plan-argocd', case='explicit-context') == ['plan']
+    assert run('make', 'apply-argocd', 'TF_VAR_kube_context=wrong', 'TF_VAR_kubeconfig_path=/wrong') == ['apply', 'hook']
+    assert not argo_plan.exists()
     assert run("make", "state-credentials", answers="y\ny\n", case="extra-group", success=False) == []
     assert run("make", "state-credentials", answers="y\ny\n", case="bad-key", success=False) == ["key", "revoke-new"]
     assert run("make", "seed", case="forbidden", success=False) == []

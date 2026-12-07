@@ -79,7 +79,18 @@ plan-%:
 	 fi; \
 	 $(TOFU) -chdir=stacks/$* plan -var-file="$(VARFILE)" "$${target[@]}" $(TOFU_ARGS) -out="$$pending"; \
 	 if [ "$*" = cluster ]; then $(SCRIPTS)/check-cluster-access.sh "$$pending"; fi; \
-	 mv -f "$$pending" "stacks/$*/tfplan"
+	 mv -f "$$pending" "stacks/$*/tfplan"; \
+	 if [ "$*" = argocd ] && [ -e stacks/argocd/post-apply ]; then \
+	   echo 'Local apply will also run stacks/argocd/post-apply, even for a no-change plan.'; \
+	 fi
+
+# Opt in with a version-controlled executable in the private stack. No hook
+# (or decryption tool) is shipped to other consumers.
+ifneq ($(wildcard stacks/argocd/post-apply),)
+.PHONY: apply-argocd
+apply-argocd: check-env check-s3
+	@$(SCRIPTS)/apply-argocd-with-hook.sh
+endif
 
 apply-%: check-env check-s3
 	@test -s "stacks/$*/tfplan" || { echo "No saved plan: run make plan-$* and review it first." >&2; exit 1; }

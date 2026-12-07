@@ -7,6 +7,7 @@ tracking channel), so every entry has **Manual steps**, even if that's "None".
 ## [Unreleased]
 
 ### Added
+- Optional local `stacks/argocd/post-apply` executable, called with the saved kube target after a successful Argo apply (including no changes). Manual steps: none for consumers without a hook.
 - `modules/argocd` installs the pinned small-cluster Argo CD baseline. `new-consumer.sh --argocd` includes the optional local-only root; standard OCI stacks and default scaffolds are unchanged.
 - Opt-in `cluster.workload_cost_guards`, post-cluster render/install/check targets, and a verification-gated `workloads-apply`. No Kubernetes provider or automatic policy deployment.
 - Local `make bootstrap-plan` and `make bootstrap-apply` guide configuration,
