@@ -28,6 +28,12 @@ jobs:
         env:
           CI: "true"
       - run: make validate-template
+      - name: Render optional standalone Dex (no cluster or credentials)
+        run: |
+          set -eu
+          archive=$(awk '{print $2}' charts/dex/upstream.sha256)
+          curl -fsSL --retry 3 "https://github.com/dexidp/helm-charts/releases/download/${archive%.tgz}/$archive" -o "$RUNNER_TEMP/$archive"
+          /usr/bin/python3 tests/dex_render.py "$RUNNER_TEMP/$archive"
       - name: actionlint
         run: |
           bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)

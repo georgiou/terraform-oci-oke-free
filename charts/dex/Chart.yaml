@@ -1,0 +1,9 @@
+apiVersion: v2
+name: oke-dex
+description: Standalone Dex for private GitOps installations
+version: 0.1.0
+type: application
+dependencies:
+  - name: dex
+    version: 0.26.0
+    repository: https://charts.dexidp.io

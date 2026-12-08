@@ -45,6 +45,10 @@ The scaffold is an ordinary repo you own and commit. Its README covers
 everything from `make configure` to CI and updates. You can add your own
 resources next to the module calls.
 
+## Optional standalone SSO
+
+The [Dex wrapper chart](charts/dex/) is a GitOps source for consumers that want a shared OIDC issuer. It has a pinned dependency and accepts private non-secret policy values and optional image tag/digest overrides. Nothing installs it by default; it is independent of OpenTofu and of Argo's bundled Dex.
+
 ## Optional Argo CD
 
 Add `--argocd` to `scripts/new-consumer.sh` to include `stacks/argocd`. After OKE is ready, that local-only root calls [modules/argocd](modules/argocd/) using your library ref. It has its own Helm provider, kube context and encrypted state key. `make plan-argocd` finds the OCI kubeconfig context by the cluster ID in state, not by `current-context`. Review the saved plan before `make apply-argocd`. The default scaffold, OCI roots and deployment workflows do not install Argo or require Kubernetes access. Keep Git credentials and Applications in the consumer, not the module. Consumers can opt into a local `stacks/argocd/post-apply` executable for tasks such as idempotent credential delivery outside OpenTofu.

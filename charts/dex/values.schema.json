@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "dex": {
+      "type": "object",
+      "required": ["config"],
+      "properties": {
+        "image": {"type": "object", "properties": {"digest": {"type": "string", "pattern": "^(|sha256:[a-f0-9]{64})$"}}},
+        "replicaCount": {"const": 1},
+        "autoscaling": {"properties": {"enabled": {"const": false}}},
+        "config": {
+          "type": "object", "required": ["issuer", "connectors", "staticClients"],
+          "properties": {
+            "issuer": {"type": "string", "pattern": "^https://[^/?#\\s]+(/[^?#\\s]*)?$"},
+            "enablePasswordDB": {"const": false},
+            "staticClients": {"type": "array", "minItems": 1, "items": {
+              "type": "object", "required": ["id", "secretEnv", "redirectURIs"],
+              "not": {"required": ["secret"]},
+              "properties": {"secretEnv": {"type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$"}, "redirectURIs": {"type": "array", "minItems": 1}}
+            }},
+            "connectors": {"type": "array", "minItems": 1, "items": {
+              "type": "object", "required": ["id", "type", "name", "config"],
+              "properties": {"config": {"type": "object", "properties": {"clientSecret": {"type": "string", "pattern": "^\\$[A-Z_][A-Z0-9_]*$"}}}},
+              "if": {"properties": {"type": {"const": "github"}}},
+              "then": {"properties": {"config": {"required": ["orgs"], "properties": {
+                "orgs": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string", "minLength": 1}}}}
+              }}}}
+            }}
+          }
+        }
+      }
+    }
+  }
+}

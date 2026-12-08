@@ -1,0 +1,34 @@
+# No default issuer, upstream identity policy or client: supply dex.config in Git.
+# Use the dependency's native dex.image.tag / dex.image.digest for exceptions.
+dex:
+  service: {type: ClusterIP}
+  rbac: {create: false, createClusterScoped: false}
+  # Bootstrap owns this unprivileged account with automountServiceAccountToken: false.
+  serviceAccount: {create: false, name: dex}
+  configSecret: {create: true, name: dex-config}
+  # dex-config contains only public settings and references; never put key bytes here.
+  config:
+    storage: {type: sqlite3, config: {file: /var/dex/dex.db}}
+    enablePasswordDB: false
+  envFrom:
+    - secretRef: {name: dex-credentials}
+  strategy: {type: Recreate}
+  volumes:
+    - {name: data, persistentVolumeClaim: {claimName: dex-data}}
+    - {name: tmp, emptyDir: {medium: Memory, sizeLimit: 16Mi}}
+  volumeMounts:
+    - {name: data, mountPath: /var/dex}
+    - {name: tmp, mountPath: /tmp}
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1001
+    runAsGroup: 1001
+    fsGroup: 1001
+    seccompProfile: {type: RuntimeDefault}
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: {drop: [ALL]}
+  resources:
+    requests: {cpu: 25m, memory: 64Mi}
+    limits: {memory: 192Mi}
